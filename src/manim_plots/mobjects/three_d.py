@@ -276,6 +276,11 @@ class ThreeDAxes(CartesianAxes):
             self, 2, z_range, native.z_axis, scale, locator, axis_config=options
         )
         self.z = self.z_axis
+        given = (
+            cast(dict[str, Any], kwargs.get("axis_config")) or {},
+            z_axis_config or {},
+        )
+        self.z._default_exclusion = not any("numbers_to_exclude" in c for c in given)
         self.z.line.match_style(cast(VGroup, native.z_axis.pieces)[0])
         self.z.tick_under_tip = True
         if len(native.z_axis.ticks):

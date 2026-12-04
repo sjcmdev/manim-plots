@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from manim import ORIGIN, RIGHT, Mobject, Text, VGroup, VMobject
+from manim import ORIGIN, RIGHT, Mobject, Tex, Text, VGroup, VMobject
 
 from manim_plots.core.payload import Payload
 from manim_plots.core.shape import dash
@@ -115,9 +115,10 @@ class Legend(VGroup):
     Parameters
     ----------
     *artists
-        Artists with a label, retained in the supplied order.
+        Artists with a label, retained in the supplied order. Labels with a nonzero,
+        even number of unescaped dollars use Tex; all others use Text.
     font_size
-        Native Text font size.
+        Native Text font size; Tex labels use 1.5 times this size.
     buff
         Horizontal and vertical space between entries and frame padding.
     frame
@@ -156,7 +157,16 @@ class Legend(VGroup):
             if text is None:
                 raise ValueError("artist must have a label")
             handle = _handle(artist)
-            label = _leaves(Text(text, font_size=font_size, color=handle.get_color()))
+            dollars = text.count("$") - text.count(r"\$")
+            if dollars and dollars % 2 == 0:
+                # Tex letters are about 1.5 times smaller than Text's at one font_size.
+                label = _leaves(
+                    Tex(text, font_size=1.5 * font_size, color=handle.get_color())
+                )
+            else:
+                label = _leaves(
+                    Text(text, font_size=font_size, color=handle.get_color())
+                )
             self.entries.append(LegendEntry(artist, handle, label))
         self._layout()
 

@@ -880,6 +880,11 @@ class Axis(VGroup):
         """
         if self._secondary_of is not None:
             return False
+        if (
+            getattr(self._system, "dimension", 2) == 3
+            and self._system.frame_style == "box"
+        ):
+            return False
         other = self._system.get_axis(1 - self.index)
         if other._system is not self._system:  # a twin's own axis: nothing crosses at 0
             return False

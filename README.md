@@ -150,7 +150,8 @@ class Styled(Scene):
   `ax.x.set_tick_style(direction=mp.TickDirection.OUT)`.
 - **Themes:** `theme="origin"` on one axes, or `mp.set_theme("paper")` for all; the
   built-in themes are `manim`, `origin`, `base`, `paper` and `lab`.
-- **Legend:** give artists a `label=` and call `ax.legend()`.
+- **Legend:** give artists a `label=` and call `ax.legend()`. A label with `$...$` is
+  set with LaTeX.
 
 ### 3. Animating the data
 

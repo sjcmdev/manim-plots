@@ -147,7 +147,7 @@ def test_fn5_a_box_axis_draws_its_tick_and_number_at_zero():
 
 @pytest.mark.parametrize("name", ["x", "y", "z"])
 def test_fn5_an_explicit_exclusion_of_zero_is_kept(name):
-    config = {f"{name}_axis_config": {"numbers_to_exclude": [0]}}
+    config: dict[str, Any] = {f"{name}_axis_config": {"numbers_to_exclude": [0]}}
     ax = mp.ThreeDAxes(frame="box", **SMALL, **config)
     for other in "xyz":
         expected = [-2, -1, 1, 2] if other == name else [-2, -1, 0, 1, 2]
