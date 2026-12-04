@@ -1385,6 +1385,8 @@ class ThreeDAxes(CartesianAxes):
         buff: float = 0.25,
         frame: bool | None = None,
         frame_style: Mapping[str, Any] | None = None,
+        label_constructor: Callable[[str], VMobject] | None = None,
+        handle_constructor: Callable[[Any], VMobject] | None = None,
     ) -> Legend:
         """Attach a legend, fixing it in the camera frame on its first update.
 
@@ -1392,6 +1394,8 @@ class ThreeDAxes(CartesianAxes):
         ----------
         location, font_size, buff, frame, frame_style
             Legend placement, typography and frame options as in CartesianAxes.
+        label_constructor, handle_constructor
+            Functions making a string label or an artist handle as a VMobject.
         """
         result = super().legend(
             location,
@@ -1399,6 +1403,8 @@ class ThreeDAxes(CartesianAxes):
             buff=buff,
             frame=frame,
             frame_style=frame_style,
+            label_constructor=label_constructor,
+            handle_constructor=handle_constructor,
         )
         self._legend_pending = result
         if _camera_update not in self._actual_updaters:

@@ -500,7 +500,7 @@ class Axis(VGroup):
             | None
         ) = None
         self._decoration_seen: tuple[int, ...] = ()
-        self._number_content: dict[object, tuple[str, bool]] = {}
+        self._number_content: dict[object, tuple[object, object]] = {}
         self._number_members: dict[object, list[Leaf]] = {}
         self._label_style_seen: tuple[int, ...] | None = None
         self._label_offsets: dict[object, list[FloatArray]] = {}
@@ -1431,7 +1431,7 @@ class Axis(VGroup):
         Parameters
         ----------
         formatter
-            Whole-list formatter or a per-value callable.
+            Whole-list formatter or callable returning str or VMobject.
         """
         self.formatter = as_formatter(formatter)
         self._formatter_custom = True

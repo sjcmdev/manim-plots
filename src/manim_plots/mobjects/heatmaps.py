@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from typing import Any, Self, cast
 
 import numpy as np
-from manim import ManimColor, Mobject, Tex, Text, VGroup, VMobject
+from manim import ManimColor, Mobject, VGroup, VMobject
 from manim.animation.transform import _MethodAnimation
 from manim.typing import PathFuncType
 from numpy.typing import ArrayLike
@@ -31,7 +31,7 @@ from manim_plots.core.sources import ArraySource
 from manim_plots.mobjects.artists import _CurvePlot, _SampleWarnings
 from manim_plots.mobjects.colormaps import ColorMapping, resolve_colorscale
 from manim_plots.mobjects.context import animation_context
-from manim_plots.mobjects.leaves import _STRAIGHT
+from manim_plots.mobjects.leaves import _STRAIGHT, _format_label
 from manim_plots.mobjects.leaves import _text as _make_text
 from manim_plots.mobjects.surfaces import _FaceStyle
 
@@ -364,7 +364,7 @@ class HeatmapPlot(VGroup):
 
     def label_cells(
         self,
-        fmt: str = "{:.2g}",
+        fmt: str | Callable[..., str | VMobject] = "{:.2g}",
         colors: Sequence[str] = ("black", "white"),
         threshold: float | None = None,
         **text_style: object,
@@ -374,7 +374,7 @@ class HeatmapPlot(VGroup):
         Parameters
         ----------
         fmt, colors, threshold
-            Value format, light/dark text colours and luminance cutoff (0.5).
+            Format string or str/VMobject callable, contrast colours and cutoff (0.5).
         **text_style
             Manim Text options; $...$ uses LaTeX.
 
@@ -391,7 +391,11 @@ class HeatmapPlot(VGroup):
         )
         if not hasattr(self, "_labels"):
             self._labels = VGroup()
-            self._label_objects: dict[int, Text | Tex] = {}
+            self._label_objects: dict[int, VMobject] = {}
+            self._label_content: dict[
+                int, tuple[float, object, dict[str, object], str | VMobject]
+            ] = {}
+            self._label_native: dict[int, bool] = {}
             self._labels.add_updater(lambda _: self._update_labels())
             self.add(self._labels)
         self._update_labels()
@@ -404,15 +408,29 @@ class HeatmapPlot(VGroup):
             if not cell.has_points():
                 continue
             index = cell._index
-            text = fmt.format(self._values[index])
+            content = (float(self._values[index]), fmt, style)
             label = self._label_objects.get(index)
-            if label is None:
-                label = _make_text(text, **cast(dict[str, Any], style))
-                self._label_objects[index] = label
-            elif cast(Any, label).text != text:
-                label.become(_make_text(text, **cast(dict[str, Any], style)))
-                cast(Any, label).text = text
-            label.set_color(_label_color(cell.get_fill_color(), colors, threshold))
+            if label is None or self._label_content[index][:3] != content:
+                text = _format_label(fmt, float(self._values[index]))
+                if (
+                    label is None
+                    or not isinstance(text, str)
+                    or self._label_native[index]
+                    or text != self._label_content[index][3]
+                    or self._label_content[index][2] != style
+                ):
+                    fresh = _make_text(text, **cast(dict[str, Any], style))
+                    if label is None:
+                        label = fresh
+                        self._label_objects[index] = label
+                    else:
+                        label.become(fresh)
+                if isinstance(text, str):
+                    cast(Any, label).text = text
+                self._label_native[index] = isinstance(text, VMobject)
+                self._label_content[index] = (*content, text)
+            if not self._label_native[index]:
+                label.set_color(_label_color(cell.get_fill_color(), colors, threshold))
             label.move_to(self._system.c2p(*cell._polygon.mean(axis=0)))
             visible.append(label)
         self._labels.submobjects = visible
