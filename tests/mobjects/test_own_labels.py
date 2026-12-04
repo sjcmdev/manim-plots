@@ -111,6 +111,23 @@ def test_ow2_anything_else_raises(label):
         axes().plot(np.sin, label=label)
 
 
+def test_ow2_a_fixed_bar_label_keeps_a_colour_set_later():
+    ax = axes()
+    bars = ax.bar([1, 2], [1, 2])
+    labels = ax.bar_label(bars, [two_colours(), "b"])
+    labels.set_color(GREEN)
+    bars.set_data(x=[1, 2], height=[3, 3])
+    labels.update()
+    assert {m.get_fill_color() for m in drawn(labels)} == {GREEN}
+
+
+def test_ow2_an_end_label_is_the_users_own_object():
+    ax = axes()
+    made = two_colours()
+    assert ax.end_label(ax.plot(lambda x: x / 2), made) is made
+    assert_drawn_as(made, two_colours())
+
+
 # --- OW-3 ----------------------------------------------------------------------------
 
 
@@ -168,6 +185,19 @@ def test_ow3_a_crosshair_gets_x_and_y():
     cross.update()
     assert seen[-1] == (3, 2)
     assert_drawn_as(cross.readout, by_value(3))
+
+
+def test_ow3_text_that_reads_the_same_is_not_made_again():
+    ax = axes()
+    t = ValueTracker(1)
+    cross = ax.crosshair(t, 2)
+    before = drawn(cross.readout)
+    t.set_value(1.001)
+    cross.update()
+    assert all(a is b for a, b in zip(drawn(cross.readout), before, strict=True))
+    t.set_value(1.5)
+    cross.update()
+    assert cross.readout.text == "(1.50, 2.00)"
 
 
 def test_ow3_pie_percentages():
@@ -255,7 +285,8 @@ def test_ow6_without_points_the_function_is_not_called():
     def marker(x: float, y: float) -> Any:
         raise AssertionError
 
-    assert len(axes().scatter([], [], marker=marker)) == 0
+    with pytest.warns(mp.ManimPlotsWarning, match="empty"):
+        assert len(axes().scatter([], [], marker=marker)) == 0
 
 
 # --- CP-1 ----------------------------------------------------------------------------
