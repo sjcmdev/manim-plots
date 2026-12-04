@@ -2571,6 +2571,7 @@ class CartesianAxes(VGroup):
         ----------
         container, labels, fmt, label_type, padding, **text_style
             Bars, optional text, format, placement, scene gap and Text styles.
+            $...$ uses LaTeX.
         """
         from manim_plots.mobjects.bars import bar_label
 
@@ -3364,7 +3365,7 @@ class CartesianAxes(VGroup):
         Parameters
         ----------
         s, xy, xytext, arrow, buff, arrow_config, **text_style
-            Text, bound coordinates, arrow visibility, gap and native styles.
+            Text ($...$ uses LaTeX), coordinates, arrow visibility, gap and styles.
 
         Returns
         -------
@@ -3422,6 +3423,7 @@ class CartesianAxes(VGroup):
         ----------
         graph, label, fmt, direction, buff, **text_style
             Curve, optional fixed label, value format, placement and Text style.
+            $...$ uses LaTeX.
 
         Returns
         -------

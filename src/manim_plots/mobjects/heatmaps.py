@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from typing import Any, Self, cast
 
 import numpy as np
-from manim import ManimColor, Mobject, Text, VGroup, VMobject
+from manim import ManimColor, Mobject, Tex, Text, VGroup, VMobject
 from manim.animation.transform import _MethodAnimation
 from manim.typing import PathFuncType
 from numpy.typing import ArrayLike
@@ -32,6 +32,7 @@ from manim_plots.mobjects.artists import _CurvePlot, _SampleWarnings
 from manim_plots.mobjects.colormaps import ColorMapping, resolve_colorscale
 from manim_plots.mobjects.context import animation_context
 from manim_plots.mobjects.leaves import _STRAIGHT
+from manim_plots.mobjects.leaves import _text as _make_text
 from manim_plots.mobjects.surfaces import _FaceStyle
 
 
@@ -375,7 +376,7 @@ class HeatmapPlot(VGroup):
         fmt, colors, threshold
             Value format, light/dark text colours and luminance cutoff (0.5).
         **text_style
-            Manim Text options.
+            Manim Text options; $...$ uses LaTeX.
 
         Returns
         -------
@@ -390,7 +391,7 @@ class HeatmapPlot(VGroup):
         )
         if not hasattr(self, "_labels"):
             self._labels = VGroup()
-            self._label_objects: dict[int, Text] = {}
+            self._label_objects: dict[int, Text | Tex] = {}
             self._labels.add_updater(lambda _: self._update_labels())
             self.add(self._labels)
         self._update_labels()
@@ -406,11 +407,11 @@ class HeatmapPlot(VGroup):
             text = fmt.format(self._values[index])
             label = self._label_objects.get(index)
             if label is None:
-                label = Text(text, **cast(dict[str, Any], style))
+                label = _make_text(text, **cast(dict[str, Any], style))
                 self._label_objects[index] = label
-            elif label.text != text:
-                label.become(Text(text, **cast(dict[str, Any], style)))
-                label.text = text
+            elif cast(Any, label).text != text:
+                label.become(_make_text(text, **cast(dict[str, Any], style)))
+                cast(Any, label).text = text
             label.set_color(_label_color(cell.get_fill_color(), colors, threshold))
             label.move_to(self._system.c2p(*cell._polygon.mean(axis=0)))
             visible.append(label)

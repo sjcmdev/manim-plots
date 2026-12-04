@@ -7,14 +7,14 @@ from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from manim import ORIGIN, RIGHT, Mobject, Text, VGroup, VMobject
+from manim import ORIGIN, RIGHT, Mobject, VGroup, VMobject
 
 from manim_plots.core.payload import Payload
 from manim_plots.core.shape import dash
 from manim_plots.core.sources import Box
 from manim_plots.mobjects.artists import ScatterPlot, _CurvePlot, _MarkerLeaf
 from manim_plots.mobjects.errorbar import ErrorBars
-from manim_plots.mobjects.leaves import Leaf
+from manim_plots.mobjects.leaves import Leaf, _text
 
 
 def _leaves(native: Mobject) -> VMobject:
@@ -115,9 +115,10 @@ class Legend(VGroup):
     Parameters
     ----------
     *artists
-        Artists with a label, retained in the supplied order.
+        Artists with a label, retained in the supplied order. Labels with a nonzero,
+        even number of unescaped dollars use Tex; all others use Text.
     font_size
-        Native Text font size.
+        Native Text font size; Tex labels use 1.5 times this size.
     buff
         Horizontal and vertical space between entries and frame padding.
     frame
@@ -156,7 +157,7 @@ class Legend(VGroup):
             if text is None:
                 raise ValueError("artist must have a label")
             handle = _handle(artist)
-            label = _leaves(Text(text, font_size=font_size, color=handle.get_color()))
+            label = _leaves(_text(text, font_size=font_size, color=handle.get_color()))
             self.entries.append(LegendEntry(artist, handle, label))
         self._layout()
 

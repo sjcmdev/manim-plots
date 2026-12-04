@@ -5,6 +5,14 @@ All notable changes to manim-plots are recorded here, following
 
 ## [Unreleased]
 
+### Fixed
+
+- `$...$` is set with LaTeX in every label. Legends, annotations, end, bar, cell and pie
+  labels and category names drew it as plain text; axis titles, graph, colorbar and tick
+  labels raised a LaTeX error. Letters such as `ę` work beside math.
+- `ThreeDAxes(frame="box")` draws the tick and number at 0, which it left out although no
+  axis crosses there. An explicit `numbers_to_exclude` is still honoured.
+
 ## [0.1.0] - 2026-11-08
 
 The first release. It is installed from GitHub, not from PyPI:

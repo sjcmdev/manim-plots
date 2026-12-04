@@ -17,3 +17,4 @@ Modules: `mobjects/three_d.py` (the placement in `_update_view`).
 | FN-2 | No two numbers overlap on screen. Where two would — the end numbers of two edge axes at a shared corner — the number of the later axis (y after x, z after both) is hidden on that frame (opacity 0) and shown again when they no longer overlap *(default taken: matplotlib leaves them overlapping)* |
 | FN-3 | Axis titles (`get_axis_labels`) of edge axes sit outside their axis's numbers along the same normal, `buff` beyond the numbers' far side, and overlap no number |
 | FN-4 | `frame="origin"` is unchanged: Manim's placement |
+| FN-5 | In a 3D `frame="box"` no axis crosses another at 0, so each axis draws its tick and number at 0 (DP-2 of task 10). A `numbers_to_exclude` given in `axis_config` or in the axis's own config still leaves its numbers out, 0 included. `frame="origin"` still leaves out the tick and number at 0 *(a user's report, 2026-12-04)* |

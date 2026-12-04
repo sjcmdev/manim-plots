@@ -1,6 +1,6 @@
 """The legend (F-801, F-802, F-901, defect 7).
 
-Rows LG-1 to LG-7 of `docs/acceptance/12-legend-style-animations.md`. Manim has no
+Rows LG-1 to LG-8 of `docs/acceptance/12-legend-style-animations.md`. Manim has no
 legend, so the oracles are the artists' own style and the axes' rectangle through
 `c2p`.
 """
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from manim import ORIGIN, RED, RIGHT, UP, ManimColor, Text
+from manim import ORIGIN, RED, RIGHT, UP, ManimColor, Tex, Text
 
 import manim_plots as mp
 from manim_plots.mobjects.leaves import Leaf
@@ -221,3 +221,31 @@ def test_lg7_every_legend_leaf_is_a_library_leaf():
     leaves = legend.family_members_with_points()
     assert leaves
     assert all(isinstance(m, Leaf) for m in leaves), {type(m) for m in leaves}
+
+
+# --- LG-8 ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("label", [r"$\sin(x)$", r"speed $v_0$ in $x$"])
+def test_lg8_a_label_with_math_is_set_with_latex(label):
+    ax = axes()
+    _curve = ax.plot(np.sin, label=label, color=RED)
+    legend = ax.legend(font_size=20)
+    (entry,) = legend.entries
+    tex = Tex(label, font_size=30)
+    assert entry.label.width == pytest.approx(tex.width, abs=1e-6)
+    assert entry.label.height == pytest.approx(tex.height, abs=1e-6)
+    glyphs = entry.label.family_members_with_points()
+    assert len(glyphs) == len(tex.family_members_with_points())
+    assert all(isinstance(m, Leaf) for m in glyphs)
+    assert {ManimColor(m.get_fill_color()) for m in glyphs} == {ManimColor(RED)}
+
+
+@pytest.mark.parametrize("label", ["price in $", r"\$5 or \$6", r"$5 or \$6"])
+def test_lg8_a_label_without_math_stays_text(label):
+    ax = axes()
+    _curve = ax.plot(np.sin, label=label)
+    (entry,) = ax.legend().entries
+    text = Text(label, font_size=24)
+    assert entry.label.width == pytest.approx(text.width, abs=1e-6)
+    assert entry.label.height == pytest.approx(text.height, abs=1e-6)
