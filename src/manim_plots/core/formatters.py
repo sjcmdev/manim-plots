@@ -5,12 +5,16 @@ from dataclasses import dataclass
 from fractions import Fraction
 from math import floor, isfinite, log10
 from numbers import Real
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 
 from manim_plots.core import FloatArray
 from manim_plots.core.ticks import round_key
+
+
+class _LabelObject(Protocol):
+    def get_all_points(self) -> object: ...
 
 
 @dataclass(frozen=True)
@@ -27,13 +31,13 @@ class Labels:
         Shared axis annotation; built-in formatters leave this as None.
     """
 
-    text: Sequence[str]
+    text: Sequence[Any]
     text_mode: Sequence[bool] | None = None
     offset: str | None = None
 
     def __post_init__(self) -> None:
         for i, label in enumerate(self.text):
-            if not isinstance(label, str):
+            if not isinstance(label, str) and not hasattr(label, "get_all_points"):
                 raise TypeError(f"text[{i}] must be str")
         if self.text_mode is not None:
             if len(self.text_mode) != len(self.text):
@@ -460,10 +464,10 @@ class FuncFormatter:
     Parameters
     ----------
     function
-        Callable accepting a float and returning a label string.
+        Callable returning a string or an object with get_all_points.
     """
 
-    def __init__(self, function: Callable[[float], str]) -> None:
+    def __init__(self, function: Callable[[float], str | _LabelObject]) -> None:
         if not callable(function):
             raise TypeError("function must be callable")
         self.function = function
@@ -481,10 +485,10 @@ class FuncFormatter:
         Labels
             Callable results in math mode and input order.
         """
-        text: list[str] = []
+        text: list[str | _LabelObject] = []
         for i, value in enumerate(_values(values)):
             label = self.function(float(value))
-            if not isinstance(label, str):
+            if not isinstance(label, str) and not hasattr(label, "get_all_points"):
                 raise TypeError(f"function output[{i}] must be str")
             text.append(label)
         return Labels(text)
@@ -496,7 +500,7 @@ def as_formatter(obj: object) -> Formatter:
     Parameters
     ----------
     obj
-        Object with format_ticks, or a callable returning a string.
+        Object with format_ticks, or a callable returning a string or drawing object.
 
     Returns
     -------

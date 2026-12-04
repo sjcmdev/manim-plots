@@ -265,7 +265,7 @@ class ErrorBars(VGroup):
         capthick: float | None = None,
         barsabove: bool = False,
         errorevery: int | tuple[int, int] = 1,
-        label: str | None = None,
+        label: str | VMobject | None = None,
         clip: _ClipInput = True,
         **style: Unpack[_VMStyle],
     ) -> None:
@@ -515,19 +515,19 @@ class ErrorBars(VGroup):
         self._update_parts()
         return self
 
-    def set_label(self, label: str | None) -> Self:
+    def set_label(self, label: str | VMobject | None) -> Self:
         """Set the legend label.
 
         Parameters
         ----------
         label
-            Entry text, or None to omit this artist.
+            Entry string or VMobject, or None to omit this artist.
         """
         _validate_label(label)
         self._label = label
         return self
 
-    def get_label(self) -> str | None:
+    def get_label(self) -> str | VMobject | None:
         """Return the legend label, or None when unset."""
         return self._label
 

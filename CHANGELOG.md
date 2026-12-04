@@ -5,8 +5,17 @@ All notable changes to manim-plots are recorded here, following
 
 ## [Unreleased]
 
+### Added
+
+- Your own labels and objects. A label may be a `VMobject`, drawn as you made it: `label=`
+  of every plot, `bar_label(labels=...)` and `PieChart(labels=...)`. A function may make it:
+  `fmt=` of `bar_label`, `label_cells`, `end_label` and `crosshair`, `PieChart(autopct=...)`,
+  `Axis.set_formatter`, and `label_constructor` and `handle_constructor` of a legend.
+  `scatter(marker=...)` takes a function of the point.
+
 ### Fixed
 
+- `play(Create(curve), FadeIn(ax))` no longer raises when the axes have a legend.
 - `$...$` is set with LaTeX in every label. Legends, annotations, end, bar, cell and pie
   labels and category names drew it as plain text; axis titles, graph, colorbar and tick
   labels raised a LaTeX error. Letters such as `ę` work beside math.

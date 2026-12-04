@@ -50,6 +50,7 @@ from manim_plots.mobjects.leaves import (
     _STRAIGHT,
     Leaf,
     _ArtistOptions,
+    _format_label,
     _label,
     _replace_glyphs,
     _VMStyle,
@@ -224,7 +225,7 @@ class _LabelBinding:
         text: VMobject,
         bar: _Bar,
         place: Callable[[Mobject], None],
-        factory: Callable[[], VMobject] | None = None,
+        factory: Callable[[], tuple[VMobject, bool]] | None = None,
     ) -> None:
         self.text, self.bar, self.place = text, bar, place
         self.factory = factory
@@ -251,8 +252,9 @@ class _LabelBinding:
             self.bar._ensure()
             value = self.bar.parameters["height"].value
             if value != self.value and self.factory is not None:
-                fresh = self.factory()
-                fresh.match_style(self.text)
+                fresh, preserve_style = self.factory()
+                if preserve_style:
+                    fresh.match_style(self.text)
                 self._glyphs(fresh)
                 if isinstance(self.text, (Text, Tex)) and isinstance(
                     fresh, (Text, Tex)
@@ -314,7 +316,7 @@ class BarPlot(VGroup):
         vmin: float | None = None,
         vmax: float | None = None,
         norm: object = None,
-        label: str | None = None,
+        label: str | VMobject | None = None,
         _lift: Callable[[FloatArray, int], FloatArray] | None = None,
         **style: object,
     ) -> None:
@@ -651,9 +653,9 @@ class GroupedBarPlot(VGroup):
 
 def bar_label(
     container: BarPlot,
-    labels: Sequence[str] | None = None,
+    labels: Sequence[str | VMobject] | None = None,
     *,
-    fmt: str = "{:g}",
+    fmt: str | Callable[..., str | VMobject] = "{:g}",
     label_type: str = "edge",
     padding: float = 0.1,
     **text_style: object,
@@ -663,7 +665,7 @@ def bar_label(
     Parameters
     ----------
     container, labels, fmt, label_type, padding, **text_style
-        Bars, optional text, value format, placement, scene gap and Text style.
+        Bars, string/VMobject labels, format string or callable, placement and style.
         $...$ uses LaTeX.
     """
     if label_type not in ("edge", "center"):
@@ -677,7 +679,7 @@ def bar_label(
         bar = cast(_Bar, mob)
         value = float(bar.parameters["height"].value)
         text = _make_text(
-            fmt.format(value) if labels is None else labels[i],
+            _format_label(fmt, value) if labels is None else labels[i],
             **cast(Any, {"font_size": 24, **text_style}),
         )
 
@@ -693,15 +695,14 @@ def bar_label(
 
         place(text)
 
-        def factory(bar: _Bar = bar, i: int = i) -> VMobject:
-            return _make_text(
-                fmt.format(float(bar.parameters["height"].value))
-                if labels is None
-                else labels[i],
-                **cast(Any, {"font_size": 24, **text_style}),
+        def factory(bar: _Bar = bar) -> tuple[VMobject, bool]:
+            content = _format_label(fmt, float(bar.parameters["height"].value))
+            return (
+                _make_text(content, **cast(Any, {"font_size": 24, **text_style})),
+                isinstance(content, str),
             )
 
-        _LabelBinding(text, bar, place, factory)
+        _LabelBinding(text, bar, place, factory if labels is None else None)
         result.add(text)
     container.add_updater(lambda _: result.update())
     return result
@@ -836,10 +837,10 @@ class BarChart(CartesianAxes):
 
             place(text)
 
-            def factory(bar: _Bar = bar) -> VMobject:
+            def factory(bar: _Bar = bar) -> tuple[VMobject, bool]:
                 label = label_constructor(str(bar.parameters["height"].value))
                 cast(Any, label).font_size = font_size
-                return label
+                return label, True
 
             _LabelBinding(text, bar, place, factory)
             result.add(text)
@@ -867,7 +868,7 @@ def _grouped_bar(
     positions: object = None,
     *,
     tick_labels: Sequence[str] | None = None,
-    labels: Sequence[str] | None = None,
+    labels: Sequence[str | VMobject] | None = None,
     group_spacing: float = 1.5,
     bar_spacing: float = 0,
     orientation: str = "vertical",

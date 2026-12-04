@@ -2461,7 +2461,7 @@ class CartesianAxes(VGroup):
         vmin: float | None = None,
         vmax: float | None = None,
         norm: object = None,
-        label: str | None = None,
+        label: str | VMobject | None = None,
         **style: object,
     ) -> mp.BarPlot:
         """Create vertical bars.
@@ -2524,7 +2524,7 @@ class CartesianAxes(VGroup):
         positions: object = None,
         *,
         tick_labels: Sequence[str] | None = None,
-        labels: Sequence[str] | None = None,
+        labels: Sequence[str | VMobject] | None = None,
         group_spacing: float = 1.5,
         bar_spacing: float = 0,
         orientation: str = "vertical",
@@ -2558,14 +2558,14 @@ class CartesianAxes(VGroup):
     def bar_label(
         self,
         container: mp.BarPlot,
-        labels: Sequence[str] | None = None,
+        labels: Sequence[str | VMobject] | None = None,
         *,
-        fmt: str = "{:g}",
+        fmt: str | Callable[..., str | VMobject] = "{:g}",
         label_type: str = "edge",
         padding: float = 0.1,
         **text_style: object,
     ) -> VGroup:
-        """Create bound bar value labels.
+        """Create bound labels from strings, VMobjects or a fmt callable.
 
         Parameters
         ----------
@@ -2589,8 +2589,8 @@ class CartesianAxes(VGroup):
         xs: object,
         ys: object = None,
         *,
-        marker: Mobject | Marker | None = None,
-        label: str | None = None,
+        marker: Mobject | Marker | Callable[..., Mobject] | None = None,
+        label: str | VMobject | None = None,
         clip: _ClipInput = True,
         c: object = None,
         s: ArrayLike | None = None,
@@ -2611,9 +2611,9 @@ class CartesianAxes(VGroup):
         xs, ys
             Separate coordinates, or pairs in xs with ys omitted.
         marker
-            Marker enum or native template, defaulting to Dot().
+            Marker enum, native template or coordinate callable; defaults to Dot().
         label
-            Legend entry text, or None to omit this artist.
+            Legend string or VMobject, or None to omit this artist.
         clip
             True clips marker centres at the viewport, False disables clipping,
             and a finite margin in scene units expands (positive) or narrows
@@ -2660,7 +2660,7 @@ class CartesianAxes(VGroup):
         capthick: float | None = None,
         barsabove: bool = False,
         errorevery: int | tuple[int, int] = 1,
-        label: str | None = None,
+        label: str | VMobject | None = None,
         clip: _ClipInput = True,
         **style: Unpack[_VMStyle],
     ) -> ErrorBars:
@@ -3390,10 +3390,10 @@ class CartesianAxes(VGroup):
         *,
         graph: FunctionPlot | None = None,
         readout: bool = True,
-        fmt: str = "({:.2f}, {:.2f})",
+        fmt: str | Callable[..., str | VMobject] = "({:.2f}, {:.2f})",
         **style: object,
     ) -> HelperGroup:
-        """Follow coordinates with two lines, a dot and an optional readout.
+        """Follow coordinates; fmt accepts a string or str/VMobject callable.
 
         Parameters
         ----------
@@ -3412,7 +3412,7 @@ class CartesianAxes(VGroup):
         graph: _CurvePlot,
         label: str | Mobject | None = None,
         *,
-        fmt: str = "{:.2f}",
+        fmt: str | Callable[..., str | VMobject] = "{:.2f}",
         direction: ArrayLike = (1, 0, 0),
         buff: float = 0.15,
         **text_style: object,
@@ -3422,7 +3422,7 @@ class CartesianAxes(VGroup):
         Parameters
         ----------
         graph, label, fmt, direction, buff, **text_style
-            Curve, optional fixed label, value format, placement and Text style.
+            Curve, fixed label, format string or str/VMobject callable and placement.
             $...$ uses LaTeX.
 
         Returns
@@ -3906,6 +3906,8 @@ class CartesianAxes(VGroup):
         buff: float = 0.25,
         frame: bool | None = None,
         frame_style: Mapping[str, Any] | None = None,
+        label_constructor: Callable[[str], VMobject] | None = None,
+        handle_constructor: Callable[[Any], VMobject] | None = None,
     ) -> Legend:
         """Create a bound legend for labelled artists in registration order.
 
@@ -3918,6 +3920,8 @@ class CartesianAxes(VGroup):
             Native text size and entry/corner spacing in scene units.
         frame
             Draw a rectangle around the entries; None uses the theme's default.
+        label_constructor, handle_constructor
+            Functions making a string label or an artist handle as a VMobject.
         frame_style
             Frame VMobject styles, defaulting to the x axis's line colour,
             stroke width one and no fill.
@@ -3947,6 +3951,8 @@ class CartesianAxes(VGroup):
             buff=buff,
             frame=self.theme.legend_frame if frame is None else frame,
             frame_style={"color": self.x.line.get_color(), **(frame_style or {})},
+            label_constructor=label_constructor,
+            handle_constructor=handle_constructor,
         )
         corner = np.array([*locations[location], 0.0], dtype=float)
         local = np.where(
@@ -3968,12 +3974,12 @@ class CartesianAxes(VGroup):
         """Return the last legend created by this system, or None."""
         return getattr(self, "_legend", None)
 
-    def get_legend_handles_labels(self) -> tuple[list[Mobject], list[str]]:
+    def get_legend_handles_labels(self) -> tuple[list[Mobject], list[str | VMobject]]:
         """Return independent handles and labels in registration order."""
         artists = self._legend_artists()
         return (
             [_handle(a) for a in artists],
-            [cast(str, a.get_label()) for a in artists],
+            [cast(str | VMobject, a.get_label()) for a in artists],
         )
 
     def _legend_artists(self) -> list[_CurvePlot | ScatterPlot | ErrorBars]:

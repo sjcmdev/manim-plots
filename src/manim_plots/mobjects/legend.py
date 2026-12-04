@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import copy
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -108,6 +109,15 @@ class LegendEntry:
     handle: VMobject
     label: VMobject
 
+    def __deepcopy__(self, memo: dict[int, Any]) -> LegendEntry:
+        result = LegendEntry(
+            memo.get(id(self.artist), self.artist),
+            copy.deepcopy(self.handle, memo),
+            copy.deepcopy(self.label, memo),
+        )
+        memo[id(self)] = result
+        return result
+
 
 class Legend(VGroup):
     """Lay out labelled artists from any coordinate systems.
@@ -123,6 +133,8 @@ class Legend(VGroup):
         Horizontal and vertical space between entries and frame padding.
     frame
         Draw a rectangle around the entries, defaulting to False.
+    label_constructor, handle_constructor
+        Functions making a string label or an artist handle as a VMobject.
     frame_style
         Frame VMobject styles, defaulting to white, width one and no fill.
 
@@ -139,6 +151,8 @@ class Legend(VGroup):
         buff: float = 0.25,
         frame: bool = False,
         frame_style: Mapping[str, Any] | None = None,
+        label_constructor: Callable[[str], VMobject] | None = None,
+        handle_constructor: Callable[[Any], VMobject] | None = None,
     ) -> None:
         super().__init__()
         self.font_size, self.buff = font_size, buff
@@ -156,8 +170,19 @@ class Legend(VGroup):
             text = artist.get_label()
             if text is None:
                 raise ValueError("artist must have a label")
-            handle = _handle(artist)
-            label = _leaves(_text(text, font_size=font_size, color=handle.get_color()))
+            handle = (
+                _handle(artist)
+                if handle_constructor is None
+                else _leaves(handle_constructor(artist))
+            )
+            content = (
+                label_constructor(text)
+                if isinstance(text, str) and label_constructor is not None
+                else text
+            )
+            label = _leaves(
+                _text(content, font_size=font_size, color=handle.get_color())
+            )
             self.entries.append(LegendEntry(artist, handle, label))
         self._layout()
 

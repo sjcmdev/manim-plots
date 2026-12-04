@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Callable, Iterable, Sequence
-from typing import Any, NoReturn, Self, TypedDict, Unpack, cast
+from typing import Any, NoReturn, Self, TypedDict, Unpack, cast, overload
 
 import numpy as np
 from manim import (
@@ -74,7 +74,7 @@ type _ClipInput = _ClipValue | list[_Clip]
 
 
 class _ArtistOptions(_VMStyle, total=False):
-    label: str | None
+    label: str | VMobject | None
     clip: _ClipInput
     line_style: mp.LineStyle
     dash: tuple[float, float] | None
@@ -770,7 +770,11 @@ class NumberLabel(VGroup):
             # Convert even the optional background to a library-owned leaf.
             self.add_to_back(_label(self.copy().add_background_rectangle()[0]))
 
-    def _set_text(self, text: str, *, text_mode: bool = False) -> None:
+    def _set_text(self, text: str | VMobject, *, text_mode: bool = False) -> None:
+        if isinstance(text, VMobject):
+            _replace_glyphs(self, _label(text.copy()).submobjects)
+            self.initial_height = self.height or 1.0
+            return
         style = self.get_style()
         if text_mode or re.fullmatch(r"[+-]?[0-9.,]+", text) is None:
             # Native layout preserves descenders and the math axis between terms.
@@ -827,7 +831,25 @@ def _tex(text: str, **style: object) -> Tex:
     return Tex(text, **cast(dict[str, Any], style))
 
 
-def _text(text: str, *, font_size: float = 48, **style: object) -> Text | Tex:
+def _format_label(
+    fmt: str | Callable[..., str | VMobject], *values: float
+) -> str | VMobject:
+    return fmt(*values) if callable(fmt) else fmt.format(*values)
+
+
+@overload
+def _text(text: str, *, font_size: float = 48, **style: object) -> Text | Tex: ...
+
+
+@overload
+def _text(text: VMobject, *, font_size: float = 48, **style: object) -> VMobject: ...
+
+
+def _text(text: str | VMobject, *, font_size: float = 48, **style: object) -> VMobject:
+    if isinstance(text, VMobject):
+        return text.copy()
+    if not isinstance(text, str):
+        raise TypeError("label must be a string or VMobject")
     if not _has_math(text):
         return Text(text, font_size=font_size, **cast(dict[str, Any], style))
     for key in (
