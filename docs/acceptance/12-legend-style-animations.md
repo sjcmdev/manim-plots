@@ -67,6 +67,7 @@ class Morph(Animation): ...  # Morph(a, b)
 | LG-5 | `Legend(*artists)` takes artists of any systems (F-801, defect 7) and is not bound; it sits at `ORIGIN` until placed. An artist without a label raises `ValueError` naming `label` |
 | LG-6 | `a.merge(b, ...)` returns a new legend with `a`'s entries then those of `b`, ...; an artist already present is not repeated. `legend.split()` returns one legend per entry, in order. Neither changes `a`, `b` or the legend split |
 | LG-7 | Every leaf of a legend with points — handles and label glyphs — is a library `Leaf` (F-901, F-1004) |
+| LG-8 | A label with math is set with LaTeX: when its unescaped `$` are even in number and not zero (matplotlib's rule), it is laid out as Manim's `Tex(label, font_size=1.5 * font_size)`, in the artist's colour; the factor gives its letters the height of `Text`'s at `font_size`. Any other label stays `Text` (LG-3), a lone `$` included *(a user's report, 2026-12-04)* |
 
 ## CY — the colour cycle (F-803, the defaults table)
 

@@ -132,3 +132,36 @@ def test_fn4_the_origin_frame_keeps_manims_placement():
     measure(ours, 25, -45)
     after = [n.get_center() for n in ours.x.numbers]
     np.testing.assert_allclose(after, before, atol=1e-9)
+
+
+def values(axis: Any) -> list[float]:
+    return [float(n.get_value()) for n in axis.numbers]
+
+
+def test_fn5_a_box_axis_draws_its_tick_and_number_at_zero():
+    ax = mp.ThreeDAxes(frame="box", **SMALL)
+    for axis in (ax.x, ax.y, ax.z):
+        assert values(axis) == [-2, -1, 0, 1, 2]
+        assert len(axis.ticks) == 5
+
+
+@pytest.mark.parametrize("name", ["x", "y", "z"])
+def test_fn5_an_explicit_exclusion_of_zero_is_kept(name):
+    config = {f"{name}_axis_config": {"numbers_to_exclude": [0]}}
+    ax = mp.ThreeDAxes(frame="box", **SMALL, **config)
+    for other in "xyz":
+        expected = [-2, -1, 1, 2] if other == name else [-2, -1, 0, 1, 2]
+        assert values(getattr(ax, other)) == expected
+
+
+def test_fn5_an_exclusion_for_every_axis_is_kept():
+    ax = mp.ThreeDAxes(frame="box", **SMALL, axis_config={"numbers_to_exclude": [0]})
+    for axis in (ax.x, ax.y, ax.z):
+        assert values(axis) == [-2, -1, 1, 2]
+
+
+def test_fn5_the_origin_frame_still_leaves_zero_out():
+    ax = mp.ThreeDAxes(**SMALL)
+    for axis in (ax.x, ax.y, ax.z):
+        axis.add_numbers()
+        assert 0 not in values(axis)
