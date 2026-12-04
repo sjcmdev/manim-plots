@@ -20,6 +20,7 @@ from manim import (
     Line,
     Mobject,
     RegularPolygon,
+    Tex,
     Text,
     VGroup,
     VMobject,
@@ -61,6 +62,7 @@ from manim_plots.mobjects.leaves import (
     _replace_glyphs,
     _VMStyle,
 )
+from manim_plots.mobjects.leaves import _text as _make_text
 
 
 class _DropOptions(TypedDict, total=False):
@@ -1772,6 +1774,16 @@ class _LiveText(_LivePoints, Text):
     pass
 
 
+class _LiveTex(_LivePoints, Tex):
+    pass
+
+
+def _live_text(text: str, *, font_size: float = 48, **style: object) -> Text | Tex:
+    native = _make_text(text, font_size=font_size, **style)
+    native.__class__ = _LiveTex if isinstance(native, Tex) else _LiveText
+    return native
+
+
 def _annotate_2d(
     system: mp.CartesianAxes,
     s: str | Mobject,
@@ -1794,7 +1806,7 @@ def _annotate_2d(
     text = (
         s
         if isinstance(s, Mobject)
-        else _LiveText(s, **cast(Any, {"font_size": 24, **text_style}))
+        else _live_text(s, **cast(Any, {"font_size": 24, **text_style}))
     )
     inputs = {f"p{i}": v for i, v in enumerate(xy)}
     if xytext is not None:
@@ -1885,7 +1897,7 @@ def _crosshair(
     vline = system.axvline(lambda: values()[0], **cast(Any, line_style))
     hline = system.axhline(lambda: values()[1], **cast(Any, line_style))
     dot = _LiveDot(color=cast(Any, line_style["color"]))
-    text = _LiveText(fmt.format(*values()), font_size=24) if readout else None
+    text = _live_text(fmt.format(*values()), font_size=24) if readout else None
     current = fmt.format(*values())
     group = HelperGroup(vline, hline, dot)
     cast(Any, group).vline, cast(Any, group).hline = vline, hline
@@ -1899,10 +1911,10 @@ def _crosshair(
             return
         formatted = fmt.format(xx, yy)
         if formatted != current:
-            fresh = Text(formatted, font_size=24)
+            fresh = _make_text(formatted, font_size=24)
             fresh.match_style(text)
             driver.glyphs(fresh)
-            text.text, current = formatted, formatted
+            cast(Any, text).text, current = formatted, formatted
         direction = np.array([1.0, 1.0, 0.0])
         text.next_to(dot, direction, buff=0.1)
         box = system.c2p(
@@ -1945,7 +1957,7 @@ def _end_label(
     text = (
         label
         if isinstance(label, Mobject)
-        else _LiveText(label or "", **cast(Any, {"font_size": 24, **text_style}))
+        else _live_text(label or "", **cast(Any, {"font_size": 24, **text_style}))
     )
     if not isinstance(label, Mobject):
         # Empty Text has no glyphs to carry its colour into match_style.
@@ -1973,14 +1985,14 @@ def _end_label(
             if hidden:
                 text.set_style(**visible_style)
             fresh = (
-                Text(formatted, **cast(Any, {"font_size": 24, **text_style}))
+                _make_text(formatted, **cast(Any, {"font_size": 24, **text_style}))
                 if isinstance(formatted, str)
                 else template.copy()
             )
             fresh.match_style(text)
             driver.glyphs(fresh)
-            if isinstance(text, Text) and isinstance(fresh, Text):
-                text.text = fresh.text
+            if isinstance(text, (Text, Tex)) and isinstance(fresh, (Text, Tex)):
+                cast(Any, text).text = cast(Any, fresh).text
             current = cast(str | None, formatted)
             hidden = False
         text.next_to(end, np.asarray(direction), buff=buff)

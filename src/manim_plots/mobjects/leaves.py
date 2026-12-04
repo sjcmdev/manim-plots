@@ -15,6 +15,7 @@ from manim import (
     Scene,
     Tex,
     Text,
+    TexTemplate,
     VGroup,
     VMobject,
     config,
@@ -773,8 +774,11 @@ class NumberLabel(VGroup):
         style = self.get_style()
         if text_mode or re.fullmatch(r"[+-]?[0-9.,]+", text) is None:
             # Native layout preserves descenders and the math axis between terms.
-            constructor = Text if text_mode else MathTex
-            glyphs = _label(constructor(text, font_size=self._font_size))
+            glyphs = (
+                _label(_text(text, font_size=self._font_size))
+                if text_mode
+                else _label(text, font_size=self._font_size)
+            )
         else:
             glyphs = _formatted_glyphs(text, self._font_size)
         _replace_glyphs(self, glyphs.submobjects)
@@ -810,11 +814,53 @@ def _replace_glyphs(label: Mobject, glyphs: Sequence[Mobject]) -> None:
     label.submobjects = list(glyphs)
 
 
+def _has_math(text: str) -> bool:
+    dollars = text.count("$") - text.count(r"\$")
+    return dollars > 0 and dollars % 2 == 0
+
+
+def _tex(text: str, **style: object) -> Tex:
+    if not text.isascii() and config.tex_template == TexTemplate():
+        template = config.tex_template.copy()
+        template.add_to_preamble(r"\usepackage[T1]{fontenc}\usepackage{lmodern}")
+        style.setdefault("tex_template", template)
+    return Tex(text, **cast(dict[str, Any], style))
+
+
+def _text(text: str, *, font_size: float = 48, **style: object) -> Text | Tex:
+    if not _has_math(text):
+        return Text(text, font_size=font_size, **cast(dict[str, Any], style))
+    for key in (
+        "font",
+        "weight",
+        "slant",
+        "line_spacing",
+        "t2c",
+        "t2f",
+        "t2g",
+        "t2s",
+        "t2w",
+        "gradient",
+        "tab_width",
+        "warn_missing_font",
+        "disable_ligatures",
+    ):
+        style.pop(key, None)
+    # Tex letters are about 1.5 times smaller than Text's at one font_size.
+    result = _tex(text, font_size=1.5 * font_size, **style)
+    cast(Any, result).text = text
+    return result
+
+
 def _label(value: object, *, text_mode: bool = False, font_size: float = 48) -> VGroup:
     if isinstance(value, NumberLabel):
         return value
     if not isinstance(value, VMobject):
-        value = (Tex if text_mode else MathTex)(str(value), font_size=font_size)
+        text = str(value)
+        outside = re.sub(r"\\(?:text[a-zA-Z]*|mbox)\{[^{}]*\}", "", text)
+        value = (_tex if text_mode or _has_math(outside) else MathTex)(
+            text, font_size=font_size
+        )
     result = VGroup()
     result.match_style(value, family=False)
     for member in value.family_members_with_points():

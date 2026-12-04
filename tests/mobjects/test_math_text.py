@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from manim import Tex, Text, ValueTracker
+from manim import BLUE, RED, MathTex, Tex, Text, ValueTracker, VGroup
 
 import manim_plots as mp
 
@@ -193,3 +193,23 @@ def test_mt6_letters_outside_ascii_beside_math(make):
 
 def test_mt6_an_axis_title_with_letters_outside_ascii():
     assert glyphs(axes().get_x_axis_label("prędkość $v$")) == 9
+
+
+def test_mt1_a_label_given_as_a_mobject_keeps_its_colours():
+    ax = axes()
+    parts = VGroup(MathTex("a", color=RED), MathTex("b", color=BLUE)).arrange()
+    end = ax.end_label(ax.plot(lambda x: x / 2), parts)
+    seen = [m.get_fill_color() for m in end.family_members_with_points()]
+    assert seen == [RED, BLUE]
+    assert all(m.get_fill_opacity() == 1 for m in end.family_members_with_points())
+
+
+def test_mt4_a_label_set_again_keeps_its_colour():
+    ax = axes()
+    bars = ax.bar([1], [2])
+    (label,) = ax.bar_label(bars, fmt="$h = {:.1f}$")
+    label.set_color(RED)
+    bars.set_data(x=[1], height=[3.5])
+    label.update()
+    glyphs_now = label.family_members_with_points()
+    assert {m.get_fill_color() for m in glyphs_now} == {RED}

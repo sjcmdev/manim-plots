@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any, Self, cast
 
 import numpy as np
-from manim import Arrow, ManimColor, Mobject, Text, ThreeDCamera, VGroup, VMobject
+from manim import Arrow, ManimColor, Mobject, ThreeDCamera, VGroup, VMobject
 from manim.animation.transform import _MethodAnimation
 from manim.typing import PathFuncType
 from numpy.typing import ArrayLike
@@ -27,6 +27,7 @@ from manim_plots.mobjects.geometry import _data_point, _ensure_binding, _inputs,
 from manim_plots.mobjects.heatmaps import _mapping
 from manim_plots.mobjects.helpers import HelperGroup, _Binding, _HelperShape
 from manim_plots.mobjects.leaves import _STRAIGHT, _ArtistOptions, _VMStyle
+from manim_plots.mobjects.leaves import _text as _make_text
 from manim_plots.mobjects.projections import _juggle
 from manim_plots.mobjects.surfaces import SurfacePlot, _Face
 
@@ -852,7 +853,9 @@ def _text(
     offset: bool = False,
     **kwargs: object,
 ) -> Mobject:
-    text = s if isinstance(s, Mobject) else Text(s, **cast(dict[str, Any], kwargs))
+    text = (
+        s if isinstance(s, Mobject) else _make_text(s, **cast(dict[str, Any], kwargs))
+    )
     driver = _TextDriver(system, point, text, zdir, offset)
     cast(Any, text)._plot_driver = driver
     if not len(text.points):

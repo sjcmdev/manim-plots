@@ -7,8 +7,9 @@ All notable changes to manim-plots are recorded here, following
 
 ### Fixed
 
-- A legend label with math, such as `label=r"$\sin(x)$"`, is set with LaTeX instead of
-  being drawn as plain text.
+- `$...$` is set with LaTeX in every label. Legends, annotations, end, bar, cell and pie
+  labels and category names drew it as plain text; axis titles, graph, colorbar and tick
+  labels raised a LaTeX error. Letters such as `ę` work beside math.
 - `ThreeDAxes(frame="box")` draws the tick and number at 0, which it left out although no
   axis crosses there. An explicit `numbers_to_exclude` is still honoured.
 

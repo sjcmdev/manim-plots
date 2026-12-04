@@ -7,7 +7,7 @@ from collections.abc import Callable, Sequence
 from typing import Any, Self, cast
 
 import numpy as np
-from manim import LEFT, ORIGIN, RIGHT, Mobject, Sector, Text, VGroup, config
+from manim import LEFT, ORIGIN, RIGHT, Mobject, Sector, Tex, Text, VGroup, config
 from manim.typing import PathFuncType
 
 from manim_plots.core import FloatArray, ManimPlotsWarning
@@ -21,6 +21,7 @@ from manim_plots.mobjects.artists import (
 )
 from manim_plots.mobjects.heatmaps import _label_color
 from manim_plots.mobjects.helpers import FilledRegion, _Binding, _RegionBinding
+from manim_plots.mobjects.leaves import _text as _make_text
 from manim_plots.mobjects.system import CartesianAxes
 
 
@@ -165,14 +166,14 @@ class PieChart(VGroup):
         self.texts = (
             None
             if labels is None
-            else VGroup(*[Text(label, **self._text_config) for label in labels])
+            else VGroup(*[_make_text(label, **self._text_config) for label in labels])
         )
         self.autotexts = (
             None
             if autopct is None
             else VGroup(
                 *[
-                    Text(
+                    _make_text(
                         self._percentage(float(f)),
                         **{
                             "color": _label_color(self.wedges[i].get_fill_color()),
@@ -217,12 +218,12 @@ class PieChart(VGroup):
                     aligned_edge=LEFT if direction[0] >= 0 else RIGHT,
                 )
             if self.autotexts is not None:
-                text = cast(Text, self.autotexts[i])
-                fresh = Text(
+                text = cast(Text | Tex, self.autotexts[i])
+                fresh = _make_text(
                     self._percentage(float(fraction)), **self._text_config
                 ).match_style(text)
                 text.become(fresh)
-                text.text = fresh.text
+                cast(Any, text).text = cast(Any, fresh).text
                 text.move_to(center + self.pctdistance * self.radius * direction)
             angle += sweep
 

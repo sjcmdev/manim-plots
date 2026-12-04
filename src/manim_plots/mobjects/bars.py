@@ -54,6 +54,7 @@ from manim_plots.mobjects.leaves import (
     _replace_glyphs,
     _VMStyle,
 )
+from manim_plots.mobjects.leaves import _text as _make_text
 from manim_plots.mobjects.system import CartesianAxes
 
 
@@ -253,8 +254,10 @@ class _LabelBinding:
                 fresh = self.factory()
                 fresh.match_style(self.text)
                 self._glyphs(fresh)
-                if isinstance(self.text, Text) and isinstance(fresh, Text):
-                    self.text.text = fresh.text
+                if isinstance(self.text, (Text, Tex)) and isinstance(
+                    fresh, (Text, Tex)
+                ):
+                    cast(Any, self.text).text = cast(Any, fresh).text
                 self.value = value
                 self.seen = None
             if self.seen is not self.bar._cache:
@@ -661,6 +664,7 @@ def bar_label(
     ----------
     container, labels, fmt, label_type, padding, **text_style
         Bars, optional text, value format, placement, scene gap and Text style.
+        $...$ uses LaTeX.
     """
     if label_type not in ("edge", "center"):
         raise ValueError("label_type must be edge or center")
@@ -672,7 +676,7 @@ def bar_label(
     for i, mob in enumerate(container.submobjects):
         bar = cast(_Bar, mob)
         value = float(bar.parameters["height"].value)
-        text = Text(
+        text = _make_text(
             fmt.format(value) if labels is None else labels[i],
             **cast(Any, {"font_size": 24, **text_style}),
         )
@@ -690,7 +694,7 @@ def bar_label(
         place(text)
 
         def factory(bar: _Bar = bar, i: int = i) -> VMobject:
-            return Text(
+            return _make_text(
                 fmt.format(float(bar.parameters["height"].value))
                 if labels is None
                 else labels[i],

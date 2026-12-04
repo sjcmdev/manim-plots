@@ -13,7 +13,7 @@ from numbers import Real
 from typing import Any, Literal, NoReturn, Self, Unpack, cast
 
 import numpy as np
-from manim import Line, LinearBase, LogBase, NumberLine, Text, VGroup
+from manim import Line, LinearBase, LogBase, NumberLine, Tex, Text, VGroup
 from manim.utils.color import ManimColor, ParsableManimColor
 from manim.utils.config_ops import merge_dicts_recursively
 from numpy.typing import ArrayLike
@@ -71,6 +71,7 @@ from manim_plots.mobjects.leaves import (
     _RotateOptions,
     _VMStyle,
 )
+from manim_plots.mobjects.leaves import _text as _make_text
 
 
 class TickDirection(Enum):
@@ -426,7 +427,7 @@ class Axis(VGroup):
         self._system = system
         self.break_marks = VGroup()
         self._date_axis = False
-        self._offset_label: Text | None = None
+        self._offset_label: Text | Tex | None = None
         self._categories: tuple[str, ...] = ()
         self._category_positions: tuple[float, ...] = ()
         self._categories_fixed = False
@@ -1327,7 +1328,7 @@ class Axis(VGroup):
             system._syncing = False
 
     @property
-    def offset_label(self) -> Text | None:
+    def offset_label(self) -> Text | Tex | None:
         """Return the current shared formatter annotation, rebuilding lazily."""
         self._system._sync_data()
         return self._offset_label
@@ -2234,10 +2235,10 @@ class Axis(VGroup):
                 self.remove(self._offset_label)
                 self._offset_label = None
             return
-        if self._offset_label is None or self._offset_label.text != offset:
+        if self._offset_label is None or cast(Any, self._offset_label).text != offset:
             if self._offset_label is not None:
                 self.remove(self._offset_label)
-            self._offset_label = Text(
+            self._offset_label = _make_text(
                 offset,
                 font_size=self._number_options.get("font_size", self.font_size),
                 color=self.line.get_color(),
