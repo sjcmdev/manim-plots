@@ -55,3 +55,4 @@ a choice.
 | [`reviews/2026-10-28-final-codex.md`](reviews/2026-10-28-final-codex.md) | Record | Final review by Codex before implementation |
 | [`reviews/2026-10-28-final-claude.md`](reviews/2026-10-28-final-claude.md) | Record | Final review by Claude, independent of the Codex one |
 | [`reviews/2026-10-29-final-triage.md`](reviews/2026-10-29-final-triage.md) | Record | Every finding of the two final reviews and where it was closed |
+| [`reviews/2026-12-04-arch-crew.md`](reviews/2026-12-04-arch-crew.md) | Record | Architecture and test review after 0.1.0 with the arch-crew skills |
