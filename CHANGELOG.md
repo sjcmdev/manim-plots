@@ -5,6 +5,25 @@ All notable changes to manim-plots are recorded here, following
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
+### Added
+
+- Your own labels and objects. A label may be a `VMobject`, drawn as you made it: `label=`
+  of every plot, `bar_label(labels=...)` and `PieChart(labels=...)`. A function may make it:
+  `fmt=` of `bar_label`, `label_cells`, `end_label` and `crosshair`, `PieChart(autopct=...)`,
+  `Axis.set_formatter`, and `label_constructor` and `handle_constructor` of a legend.
+  `scatter(marker=...)` takes a function of the point.
+
+### Fixed
+
+- `play(Create(curve), FadeIn(ax))` no longer raises when the axes have a legend.
+- `$...$` is set with LaTeX in every label. Legends, annotations, end, bar, cell and pie
+  labels and category names drew it as plain text; axis titles, graph, colorbar and tick
+  labels raised a LaTeX error. Letters such as `ę` work beside math.
+- `ThreeDAxes(frame="box")` draws the tick and number at 0, which it left out although no
+  axis crosses there. An explicit `numbers_to_exclude` is still honoured.
+
 ## [0.1.0] - 2026-11-08
 
 The first release. It is installed from GitHub, not from PyPI:
@@ -115,5 +134,6 @@ Constructing a library mobject under OpenGL raises an error naming Cairo. Other
 Manim versions require review of the pinned integration and issue a warning when
 imported. See the user documentation for the differences from plain Manim.
 
-[Unreleased]: https://github.com/sjcmdev/manim-plots/compare/v0.1.0...dev
+[Unreleased]: https://github.com/sjcmdev/manim-plots/compare/v0.1.1...dev
+[0.1.1]: https://github.com/sjcmdev/manim-plots/releases/tag/v0.1.1
 [0.1.0]: https://github.com/sjcmdev/manim-plots/releases/tag/v0.1.0

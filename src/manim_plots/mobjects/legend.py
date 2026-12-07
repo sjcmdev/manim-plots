@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import copy
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
-from manim import ORIGIN, RIGHT, Mobject, Text, VGroup, VMobject
+from manim import ORIGIN, RIGHT, Mobject, VGroup, VMobject
 
 from manim_plots.core.payload import Payload
 from manim_plots.core.shape import dash
 from manim_plots.core.sources import Box
 from manim_plots.mobjects.artists import ScatterPlot, _CurvePlot, _MarkerLeaf
 from manim_plots.mobjects.errorbar import ErrorBars
-from manim_plots.mobjects.leaves import Leaf
+from manim_plots.mobjects.leaves import Leaf, _text
 
 
 def _leaves(native: Mobject) -> VMobject:
@@ -108,6 +109,15 @@ class LegendEntry:
     handle: VMobject
     label: VMobject
 
+    def __deepcopy__(self, memo: dict[int, Any]) -> LegendEntry:
+        result = LegendEntry(
+            memo.get(id(self.artist), self.artist),
+            copy.deepcopy(self.handle, memo),
+            copy.deepcopy(self.label, memo),
+        )
+        memo[id(self)] = result
+        return result
+
 
 class Legend(VGroup):
     """Lay out labelled artists from any coordinate systems.
@@ -115,13 +125,16 @@ class Legend(VGroup):
     Parameters
     ----------
     *artists
-        Artists with a label, retained in the supplied order.
+        Artists with a label, retained in the supplied order. Labels with a nonzero,
+        even number of unescaped dollars use Tex; all others use Text.
     font_size
-        Native Text font size.
+        Native Text font size; Tex labels use 1.5 times this size.
     buff
         Horizontal and vertical space between entries and frame padding.
     frame
         Draw a rectangle around the entries, defaulting to False.
+    label_constructor, handle_constructor
+        Functions making a string label or an artist handle as a VMobject.
     frame_style
         Frame VMobject styles, defaulting to white, width one and no fill.
 
@@ -138,6 +151,8 @@ class Legend(VGroup):
         buff: float = 0.25,
         frame: bool = False,
         frame_style: Mapping[str, Any] | None = None,
+        label_constructor: Callable[[str], VMobject] | None = None,
+        handle_constructor: Callable[[Any], VMobject] | None = None,
     ) -> None:
         super().__init__()
         self.font_size, self.buff = font_size, buff
@@ -155,8 +170,19 @@ class Legend(VGroup):
             text = artist.get_label()
             if text is None:
                 raise ValueError("artist must have a label")
-            handle = _handle(artist)
-            label = _leaves(Text(text, font_size=font_size, color=handle.get_color()))
+            handle = (
+                _handle(artist)
+                if handle_constructor is None
+                else _leaves(handle_constructor(artist))
+            )
+            content = (
+                label_constructor(text)
+                if isinstance(text, str) and label_constructor is not None
+                else text
+            )
+            label = _leaves(
+                _text(content, font_size=font_size, color=handle.get_color())
+            )
             self.entries.append(LegendEntry(artist, handle, label))
         self._layout()
 

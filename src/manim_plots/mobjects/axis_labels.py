@@ -160,7 +160,9 @@ def _configure_numbers(axis: axis_module.Axis) -> None:
         )
         if text is None:
             text = formatted.text[i]
-        content = (text, mode)
+        content = (
+            (float(x), axis.formatter) if isinstance(text, VMobject) else (text, mode)
+        )
         number_config = dict(axis.decimal_number_config)
         if isinstance(axis.formatter, DecimalFormatter):
             number_config["num_decimal_places"] = (

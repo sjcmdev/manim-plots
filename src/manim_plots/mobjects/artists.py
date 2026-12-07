@@ -127,9 +127,9 @@ def _cycle_style(
     return index
 
 
-def _validate_label(label: str | None) -> None:
-    if label is not None and not isinstance(label, str):
-        raise TypeError("label must be a string or None")
+def _validate_label(label: str | VMobject | None) -> None:
+    if label is not None and not isinstance(label, (str, VMobject)):
+        raise TypeError("label must be a string, VMobject or None")
 
 
 def _validate_clip(value: object, dim: int = 2) -> _ClipValue:
@@ -245,7 +245,7 @@ class _CurvePlot(Leaf):
         system: mp.CartesianAxes,
         *,
         use_smoothing: bool = True,
-        label: str | None = None,
+        label: str | VMobject | None = None,
         line_style: LineStyle | None = None,
         dash: tuple[float, float] | None = None,
         clip: _ClipInput = True,
@@ -291,19 +291,19 @@ class _CurvePlot(Leaf):
         self.add_updater(_synchronise)
         self._rebuild()
 
-    def set_label(self, label: str | None) -> Self:
+    def set_label(self, label: str | VMobject | None) -> Self:
         """Set the legend label.
 
         Parameters
         ----------
         label
-            Entry text, or None to omit this artist.
+            Entry string or VMobject, or None to omit this artist.
         """
         _validate_label(label)
         self._label = label
         return self
 
-    def get_label(self) -> str | None:
+    def get_label(self) -> str | VMobject | None:
         """Return the legend label, or None when unset."""
         return self._label
 
@@ -1279,13 +1279,13 @@ class ScatterPlot(VGroup):
     system
         Coordinate system supplying bounds and placement.
     marker
-        Marker enum or native template, defaulting to Dot().
+        Marker enum, native template or coordinate callable; defaults to Dot().
     c, s
         Values or a single colour, and marker radii in scene units.
     colorscale, vmin, vmax, norm
         Value colour mapping and normalisation.
     label
-        Legend entry text, or None when unset.
+        Legend string or VMobject, or None when unset.
     clip
         True clips marker centres at the viewport, False disables clipping,
         and a finite scene-unit margin expands or narrows it. A tuple or list
@@ -1300,8 +1300,8 @@ class ScatterPlot(VGroup):
         system: mp.CartesianAxes,
         ys: object = None,
         *,
-        marker: Mobject | Marker | None = None,
-        label: str | None = None,
+        marker: Mobject | Marker | Callable[..., Mobject] | None = None,
+        label: str | VMobject | None = None,
         clip: _ClipInput = True,
         c: object = None,
         s: ArrayLike | None = None,
@@ -1350,8 +1350,12 @@ class ScatterPlot(VGroup):
                 or (sizes < 0).any()
             ):
                 raise ValueError("s must be a nonnegative radius or one per point")
-        if marker is not None and not isinstance(marker, (Mobject, Marker)):
-            raise TypeError("marker must be a Marker, Mobject or None")
+        if (
+            marker is not None
+            and not isinstance(marker, (Mobject, Marker))
+            and not callable(marker)
+        ):
+            raise TypeError("marker must be a Marker, Mobject, callable or None")
         if marker is None or isinstance(marker, Marker):
             index = _cycle_style(system, kwargs, scatter=True)
             if marker is None and system.theme.markers:
@@ -1369,20 +1373,25 @@ class ScatterPlot(VGroup):
             if shape in {Marker.SQUARE, Marker.TRIANGLE, Marker.STAR}:
                 cast(VMobject, template).set_fill(opacity=1)
         else:
-            template = marker.copy()
-        if kwargs:
-            for member in template.get_family():
-                if isinstance(member, VMobject):
-                    if "color" in kwargs:
-                        member.set_color(kwargs["color"], family=False)
-                    style = member.get_style()
-                    for name, value in kwargs.items():
-                        if name in style:
-                            style[name] = value
-                        elif name != "color":
-                            setattr(member, name, value)
-                    member.set_style(**style, family=False)
-        template.shift(-template.get_center())
+            template = Dot() if callable(marker) else marker.copy()
+
+        def prepare(template: Mobject) -> Mobject:
+            if kwargs:
+                for member in template.get_family():
+                    if isinstance(member, VMobject):
+                        if "color" in kwargs:
+                            member.set_color(kwargs["color"], family=False)
+                        style = member.get_style()
+                        for name, value in kwargs.items():
+                            if name in style:
+                                style[name] = value
+                            elif name != "color":
+                                setattr(member, name, value)
+                        member.set_style(**style, family=False)
+            template.shift(-template.get_center())
+            return template
+
+        template = prepare(template)
         self._marker_template = template.copy()
         self._system: mp.CartesianAxes | None = system
         self._sample_warnings = _SampleWarnings()
@@ -1415,7 +1424,15 @@ class ScatterPlot(VGroup):
 
         self.submobjects = []
         for i in range(count):
-            native = template.copy()
+            if callable(marker):
+                made = marker(*self.source.data[i])
+                if not isinstance(made, Mobject):
+                    raise TypeError("marker callable must return a Mobject")
+                native = prepare(made.copy())
+            else:
+                native = template.copy()
+            if callable(marker) and i == 0:
+                self._marker_template = native.copy()
             if colors is not None:
                 native.set_color(ManimColor(colors[i]))
             if sizes is not None:
@@ -1455,19 +1472,19 @@ class ScatterPlot(VGroup):
                 "source is empty or contains invalid samples; points are hidden",
             )
 
-    def set_label(self, label: str | None) -> Self:
+    def set_label(self, label: str | VMobject | None) -> Self:
         """Set the legend label.
 
         Parameters
         ----------
         label
-            Entry text, or None to omit this scatter.
+            Entry string or VMobject, or None to omit this scatter.
         """
         _validate_label(label)
         self._label = label
         return self
 
-    def get_label(self) -> str | None:
+    def get_label(self) -> str | VMobject | None:
         """Return the legend label, or None when unset."""
         return self._label
 

@@ -7,7 +7,16 @@ from collections.abc import Callable, Sequence
 from typing import Any, Self, cast
 
 import numpy as np
-from manim import LEFT, ORIGIN, RIGHT, Mobject, Sector, Text, VGroup, config
+from manim import (
+    LEFT,
+    ORIGIN,
+    RIGHT,
+    Mobject,
+    Sector,
+    VGroup,
+    VMobject,
+    config,
+)
 from manim.typing import PathFuncType
 
 from manim_plots.core import FloatArray, ManimPlotsWarning
@@ -21,6 +30,7 @@ from manim_plots.mobjects.artists import (
 )
 from manim_plots.mobjects.heatmaps import _label_color
 from manim_plots.mobjects.helpers import FilledRegion, _Binding, _RegionBinding
+from manim_plots.mobjects.leaves import _text as _make_text
 from manim_plots.mobjects.system import CartesianAxes
 
 
@@ -93,7 +103,8 @@ class PieChart(VGroup):
     pctdistance, labeldistance, startangle, radius, counterclock, normalize, center
         Label radii, initial angle in degrees, geometry and normalization.
     wedge_config, text_config
-        Native Manim styles for sectors and text.
+        Native Manim styles for sectors and text. Labels accept strings or VMobjects;
+        autopct accepts a format string or a callable returning either.
     """
 
     def __init__(
@@ -101,9 +112,9 @@ class PieChart(VGroup):
         x: object,
         *,
         explode: object = None,
-        labels: Sequence[str] | None = None,
+        labels: Sequence[str | VMobject] | None = None,
         colors: Sequence[Any] | None = None,
-        autopct: str | Callable[[float], str] | None = None,
+        autopct: str | Callable[[float], str | VMobject] | None = None,
         pctdistance: float = 0.6,
         labeldistance: float = 1.1,
         startangle: float = 0,
@@ -165,14 +176,14 @@ class PieChart(VGroup):
         self.texts = (
             None
             if labels is None
-            else VGroup(*[Text(label, **self._text_config) for label in labels])
+            else VGroup(*[_make_text(label, **self._text_config) for label in labels])
         )
         self.autotexts = (
             None
             if autopct is None
             else VGroup(
                 *[
-                    Text(
+                    _make_text(
                         self._percentage(float(f)),
                         **{
                             "color": _label_color(self.wedges[i].get_fill_color()),
@@ -183,12 +194,13 @@ class PieChart(VGroup):
                 ]
             )
         )
+        self._percentage_values = self.fractions.copy()
         super().__init__(
             self.wedges, *[g for g in (self.texts, self.autotexts) if g is not None]
         )
         self._rebuild()
 
-    def _percentage(self, fraction: float) -> str:
+    def _percentage(self, fraction: float) -> str | VMobject:
         assert self.autopct is not None
         return (
             self.autopct(100 * fraction)
@@ -217,12 +229,16 @@ class PieChart(VGroup):
                     aligned_edge=LEFT if direction[0] >= 0 else RIGHT,
                 )
             if self.autotexts is not None:
-                text = cast(Text, self.autotexts[i])
-                fresh = Text(
-                    self._percentage(float(fraction)), **self._text_config
-                ).match_style(text)
-                text.become(fresh)
-                text.text = fresh.text
+                text = self.autotexts[i]
+                if fraction != self._percentage_values[i]:
+                    content = self._percentage(float(fraction))
+                    fresh = _make_text(content, **self._text_config)
+                    if isinstance(content, str):
+                        fresh.match_style(text)
+                    text.become(fresh)
+                    if isinstance(content, str):
+                        cast(Any, text).text = content
+                    self._percentage_values[i] = fraction
                 text.move_to(center + self.pctdistance * self.radius * direction)
             angle += sweep
 

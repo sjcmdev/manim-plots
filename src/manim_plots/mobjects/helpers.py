@@ -20,6 +20,7 @@ from manim import (
     Line,
     Mobject,
     RegularPolygon,
+    Tex,
     Text,
     VGroup,
     VMobject,
@@ -57,10 +58,12 @@ from manim_plots.mobjects.artists import (
 from manim_plots.mobjects.leaves import (
     Leaf,
     _ArtistOptions,
+    _format_label,
     _label,
     _replace_glyphs,
     _VMStyle,
 )
+from manim_plots.mobjects.leaves import _text as _make_text
 
 
 class _DropOptions(TypedDict, total=False):
@@ -1772,6 +1775,20 @@ class _LiveText(_LivePoints, Text):
     pass
 
 
+class _LiveTex(_LivePoints, Tex):
+    pass
+
+
+def _live_text(
+    text: str | VMobject, *, font_size: float = 48, **style: object
+) -> VMobject:
+    if isinstance(text, VMobject):
+        return _LiveShape().add(*_label(text.copy()).submobjects)
+    native = _make_text(text, font_size=font_size, **style)
+    native.__class__ = _LiveTex if isinstance(native, Tex) else _LiveText
+    return native
+
+
 def _annotate_2d(
     system: mp.CartesianAxes,
     s: str | Mobject,
@@ -1794,7 +1811,7 @@ def _annotate_2d(
     text = (
         s
         if isinstance(s, Mobject)
-        else _LiveText(s, **cast(Any, {"font_size": 24, **text_style}))
+        else _live_text(s, **cast(Any, {"font_size": 24, **text_style}))
     )
     inputs = {f"p{i}": v for i, v in enumerate(xy)}
     if xytext is not None:
@@ -1854,7 +1871,7 @@ def _crosshair(
     *,
     graph: FunctionPlot | None = None,
     readout: bool = True,
-    fmt: str = "({:.2f}, {:.2f})",
+    fmt: str | Callable[..., str | VMobject] = "({:.2f}, {:.2f})",
     **style: object,
 ) -> HelperGroup:
     if y is None and graph is None:
@@ -1885,24 +1902,29 @@ def _crosshair(
     vline = system.axvline(lambda: values()[0], **cast(Any, line_style))
     hline = system.axhline(lambda: values()[1], **cast(Any, line_style))
     dot = _LiveDot(color=cast(Any, line_style["color"]))
-    text = _LiveText(fmt.format(*values()), font_size=24) if readout else None
-    current = fmt.format(*values())
+    current = values()
+    content = _format_label(fmt, *current) if readout else ""
+    text = _live_text(content, font_size=24) if readout else None
     group = HelperGroup(vline, hline, dot)
     cast(Any, group).vline, cast(Any, group).hline = vline, hline
     cast(Any, group).dot, cast(Any, group).readout = dot, text
 
     def place() -> None:
-        nonlocal current
+        nonlocal current, content
         xx, yy = values()
         dot.move_to(system.c2p(xx, yy))
         if text is None:
             return
-        formatted = fmt.format(xx, yy)
-        if formatted != current:
-            fresh = Text(formatted, font_size=24)
-            fresh.match_style(text)
-            driver.glyphs(fresh)
-            text.text, current = formatted, formatted
+        if (xx, yy) != current:
+            formatted = _format_label(fmt, xx, yy)
+            if not isinstance(formatted, str) or formatted != content:
+                fresh = _make_text(formatted, font_size=24)
+                if isinstance(formatted, str):
+                    fresh.match_style(text)
+                driver.glyphs(fresh)
+                cast(Any, text).text = formatted
+                content = formatted
+            current = (xx, yy)
         direction = np.array([1.0, 1.0, 0.0])
         text.next_to(dot, direction, buff=0.1)
         box = system.c2p(
@@ -1934,7 +1956,7 @@ def _end_label(
     graph: _CurvePlot,
     label: str | Mobject | None = None,
     *,
-    fmt: str = "{:.2f}",
+    fmt: str | Callable[..., str | VMobject] = "{:.2f}",
     direction: ArrayLike = RIGHT,
     buff: float = 0.15,
     **text_style: object,
@@ -1942,49 +1964,58 @@ def _end_label(
     _graph(system, graph)
     buff = _number(buff, "buff")
     text_style.setdefault("color", graph.get_stroke_color())
+    points = graph.points
+    current: object = float(system.p2c(points[-1])[1]) if len(points) else None
+    content = (
+        _format_label(fmt, cast(float, current))
+        if label is None and current is not None
+        else (label if label is not None else "")
+    )
     text = (
         label
         if isinstance(label, Mobject)
-        else _LiveText(label or "", **cast(Any, {"font_size": 24, **text_style}))
+        else _live_text(
+            cast(str | VMobject, content), **cast(Any, {"font_size": 24, **text_style})
+        )
     )
-    if not isinstance(label, Mobject):
-        # Empty Text has no glyphs to carry its colour into match_style.
+    if isinstance(content, str):
         text.set_color(cast(ParsableManimColor, text_style["color"]))
-    current: str | None = None
-    template = text.copy()
     hidden = False
-    visible_style: dict[str, Any] = {}
+    hidden_glyphs = VGroup()
 
     def place() -> None:
-        nonlocal current, hidden, visible_style
+        nonlocal current, content, hidden, hidden_glyphs
         # Transform copies require the same glyph family throughout interpolation.
         if text.updating_suspended:
             return
         points = graph.points
         if not len(points):
             if not hidden:
-                visible_style = text.get_style()
-            text.set_opacity(0)
-            hidden = True
+                hidden_glyphs = _label(text)
+                driver.glyphs(VGroup())
+                hidden = True
             return
         end = points[-1]
-        formatted = fmt.format(system.p2c(end)[1]) if label is None else label
-        if formatted != current or hidden:
-            if hidden:
-                text.set_style(**visible_style)
-            fresh = (
-                Text(formatted, **cast(Any, {"font_size": 24, **text_style}))
-                if isinstance(formatted, str)
-                else template.copy()
-            )
-            fresh.match_style(text)
-            driver.glyphs(fresh)
-            if isinstance(text, Text) and isinstance(fresh, Text):
-                text.text = fresh.text
-            current = cast(str | None, formatted)
+        value = float(system.p2c(end)[1])
+        if hidden:
+            driver.glyphs(hidden_glyphs)
             hidden = False
+        if label is None and value != current:
+            formatted = _format_label(fmt, value)
+            if not isinstance(formatted, str) or formatted != content:
+                fresh = _make_text(
+                    formatted, **cast(Any, {"font_size": 24, **text_style})
+                )
+                if isinstance(formatted, str):
+                    fresh.match_style(cast(VMobject, text))
+                driver.glyphs(fresh)
+                if isinstance(formatted, str):
+                    cast(Any, text).text = formatted
+                content = formatted
+            current = value
         text.next_to(end, np.asarray(direction), buff=buff)
 
     driver = _NativeBinding(text, place)
+    driver.glyphs(text)
     driver._ensure()
     return text

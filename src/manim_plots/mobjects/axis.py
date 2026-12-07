@@ -13,7 +13,7 @@ from numbers import Real
 from typing import Any, Literal, NoReturn, Self, Unpack, cast
 
 import numpy as np
-from manim import Line, LinearBase, LogBase, NumberLine, Text, VGroup
+from manim import Line, LinearBase, LogBase, NumberLine, Tex, Text, VGroup
 from manim.utils.color import ManimColor, ParsableManimColor
 from manim.utils.config_ops import merge_dicts_recursively
 from numpy.typing import ArrayLike
@@ -71,6 +71,7 @@ from manim_plots.mobjects.leaves import (
     _RotateOptions,
     _VMStyle,
 )
+from manim_plots.mobjects.leaves import _text as _make_text
 
 
 class TickDirection(Enum):
@@ -426,7 +427,7 @@ class Axis(VGroup):
         self._system = system
         self.break_marks = VGroup()
         self._date_axis = False
-        self._offset_label: Text | None = None
+        self._offset_label: Text | Tex | None = None
         self._categories: tuple[str, ...] = ()
         self._category_positions: tuple[float, ...] = ()
         self._categories_fixed = False
@@ -499,7 +500,7 @@ class Axis(VGroup):
             | None
         ) = None
         self._decoration_seen: tuple[int, ...] = ()
-        self._number_content: dict[object, tuple[str, bool]] = {}
+        self._number_content: dict[object, tuple[object, object]] = {}
         self._number_members: dict[object, list[Leaf]] = {}
         self._label_style_seen: tuple[int, ...] | None = None
         self._label_offsets: dict[object, list[FloatArray]] = {}
@@ -879,6 +880,11 @@ class Axis(VGroup):
         value, nothing crosses this axis at 0 and its tick and number come back.
         """
         if self._secondary_of is not None:
+            return False
+        if (
+            getattr(self._system, "dimension", 2) == 3
+            and self._system.frame_style == "box"
+        ):
             return False
         other = self._system.get_axis(1 - self.index)
         if other._system is not self._system:  # a twin's own axis: nothing crosses at 0
@@ -1322,7 +1328,7 @@ class Axis(VGroup):
             system._syncing = False
 
     @property
-    def offset_label(self) -> Text | None:
+    def offset_label(self) -> Text | Tex | None:
         """Return the current shared formatter annotation, rebuilding lazily."""
         self._system._sync_data()
         return self._offset_label
@@ -1425,7 +1431,7 @@ class Axis(VGroup):
         Parameters
         ----------
         formatter
-            Whole-list formatter or a per-value callable.
+            Whole-list formatter or callable returning str or VMobject.
         """
         self.formatter = as_formatter(formatter)
         self._formatter_custom = True
@@ -2229,10 +2235,10 @@ class Axis(VGroup):
                 self.remove(self._offset_label)
                 self._offset_label = None
             return
-        if self._offset_label is None or self._offset_label.text != offset:
+        if self._offset_label is None or cast(Any, self._offset_label).text != offset:
             if self._offset_label is not None:
                 self.remove(self._offset_label)
-            self._offset_label = Text(
+            self._offset_label = _make_text(
                 offset,
                 font_size=self._number_options.get("font_size", self.font_size),
                 color=self.line.get_color(),
