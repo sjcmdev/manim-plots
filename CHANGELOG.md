@@ -5,6 +5,8 @@ All notable changes to manim-plots are recorded here, following
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
 ### Added
 
 - Your own labels and objects. A label may be a `VMobject`, drawn as you made it: `label=`
@@ -132,5 +134,6 @@ Constructing a library mobject under OpenGL raises an error naming Cairo. Other
 Manim versions require review of the pinned integration and issue a warning when
 imported. See the user documentation for the differences from plain Manim.
 
-[Unreleased]: https://github.com/sjcmdev/manim-plots/compare/v0.1.0...dev
+[Unreleased]: https://github.com/sjcmdev/manim-plots/compare/v0.1.1...dev
+[0.1.1]: https://github.com/sjcmdev/manim-plots/releases/tag/v0.1.1
 [0.1.0]: https://github.com/sjcmdev/manim-plots/releases/tag/v0.1.0

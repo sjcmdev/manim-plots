@@ -32,13 +32,13 @@ with Manim's Cairo renderer, the default.
 manim-plots is not on PyPI yet. Install the release from GitHub:
 
 ```sh
-pip install "git+https://github.com/sjcmdev/manim-plots@v0.1.0"
+pip install "git+https://github.com/sjcmdev/manim-plots@v0.1.1"
 ```
 
 or, in a [uv](https://docs.astral.sh/uv/) project:
 
 ```sh
-uv add "git+https://github.com/sjcmdev/manim-plots@v0.1.0"
+uv add "git+https://github.com/sjcmdev/manim-plots@v0.1.1"
 ```
 
 ## Quick start
